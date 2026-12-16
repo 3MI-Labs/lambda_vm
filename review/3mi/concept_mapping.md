@@ -30,16 +30,26 @@ Stack trace from CLI to (what I believe to be) the proving core function.
           - [legacy] load Elf from disk since `OneShot`
           - [W] [`::prove_ranges_as`](../../prover/src/block_whir/cluster/tcp.rs#L3826)
           - [`::prove_ranges_with`](../../prover/src/block_whir/cluster/tcp.rs#L3866)
+            - [W] [`range::build`](../../prover/src/block_whir/cluster/tcp.rs#L4236) <- builds tables
+            - [`prove_streamed_on_host`](../../prover/src/block_whir/cluster/range.rs#L1318)
+              - [W] [`WindowedTraceBuilder::finish_range_with_bitwise`](../../prover/src/block_whir.rs#L10062) 
+              - [`FinishPlan::emit_all_with_bitwise`](../../prover/src/tables/trace_builder/windowed.rs#L1464)  <- builds `Traces`, a collection of `TraceTable`s for the various chips (cpu, mul, dvrm, etc.)
+                - [W] [`chunk_and_generate_segmented`](../../prover/src/tables/trace_builder/finish.rs#L1711)
+                - [W] [`chunk_and_generate_ranges`](../../prover/src/tables/trace_builder.rs#L7250)
+                - [`generate`](../../prover/src/tables/trace_builder.rs#L7294)
+                  - = [W] [`packed_by`](../../prover/src/tables/trace_builder/finish.rs#L1717)
+                  - [`generate`](../../prover/src/tables/trace_builder.rs#L6772)
+                    - = [`shift::generate_shift_traces_as`](../../prover/src/tables/trace_builder/finish.rs#L1717)
             - [`::prove_as`](../../prover/src/block_whir/cluster/tcp.rs#L4403)
               - [`tcp::prepared_stacks`](../../prover/src/block_whir/cluster/tcp.rs#L1412)
                 - first to receive program
-                - [`block_frame_laps`]
-                  - [`block_airs`]
-                    - [`VmAirs::new_at`]
-                      - ???
+                - [`block_whir::verifier::block_frame_laps`](../../prover/src/block_whir/cluster/tcp.rs#L1271)
+                  - [`block_airs`](../../prover/src/block_whir/verifier.rs#L202)
+                    - [`VmAirs::new_at`](../../prover/src/lib.rs#L581)
+                      - builds AIRs for the "baseVM": `lt`, `shift`, `decode`, `mul`, `dvrm`, etc.
                     - + keccak, ecdas and bitwise stuff
-                - [`prepared_tables`]
-                - [`group_stacks`]
+                - [`block_whir::prepared_tables`](../../prover/src/block_whir/cluster/tcp.rs#L1279)
+                - [`block_whir::group_stacks`](../../prover/src/block_whir/cluster/tcp.rs#L1278)
               - [`cluster_levels::cluster_plan_from)`](../../prover/src/block_whir/cluster/tcp.rs#L1741)
                 - second to receive program
               - [`tcp::commit_prepared`](../../prover/src/block_whir/cluster/tcp.rs#L1451)
@@ -109,7 +119,7 @@ Stack trace from CLI to (what I believe to be) the proving core function.
                             - [`::absorb_roots_answers_and_challenge`](../../crypto/stark/src/multilinear_block.rs#L5895)
                               - side track: transcript absorb&squeeze:
                                   - ...
-                            - [`in_proc::bind_workers`] ???
+                            - [`inproc::bind_workers`] ???
                 - [`cluster_levels::prove_leaf_with_artifacts`](../../prover/src/block_whir/cluster/tcp.rs#L2200) 
         - if cluster proving failed:
           - return [`cluster_tcp::prove_reference_for_program`](../../prover/src/cluster_levels.rs#L2641)
