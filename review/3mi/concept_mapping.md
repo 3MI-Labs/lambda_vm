@@ -32,6 +32,23 @@ Stack trace from CLI to (what I believe to be) the proving core function.
           - [`::prove_ranges_with`](../../prover/src/block_whir/cluster/tcp.rs#L3866)
             - [W] [`range::build`](../../prover/src/block_whir/cluster/tcp.rs#L4236) <- builds tables
             - [`prove_streamed_on_host`](../../prover/src/block_whir/cluster/range.rs#L1318)
+              - [`engine::resume_owned`](../../prover/src/block_whir.rs#L9404)
+                - [`::resume_owned`](../../executor/src/vm/engine.rs#L135)
+                  - [`::resume_with_limit`](../../executor/src/vm/engine.rs#L206)
+                    - [`::step`](../../executor/src/vm/engine.rs#L171)
+                      - execute a single instruction, producing a `Log`
+              - [W] [`parallel::walk_windows_with`](../../prover/src/block_whir.rs#L9677)
+              - [`walk_numbered`](../../prover/src/tables/trace_builder/windowed/parallel.rs#L810)
+                - [`WindowWalker::walk_and_check`](../../prover/src/tables/trace_builder/windowed/parallel.rs#L974)
+                  - [`::walk`](../../prover/src/tables/trace_builder/windowed/parallel.rs#L598)
+                    - [`::walk_record`](../../prover/src/tables/trace_builder/windowed/parallel.rs#L427)
+                      - [`::walk_window`](../../prover/src/tables/trace_builder/windowed/parallel.rs#L345)
+                        - see below
+                    - [`::walk_window`](../../prover/src/tables/trace_builder/windowed/parallel.rs#L427)
+                      - [`collect_cpu_ops_checked_into`](../../prover/src/tables/trace_builder/windowed.rs#L2562)
+                        - transforms `Vec<Log>` into `Vec<CpuOperation>`
+                      - [`collect_window_ops_into`](../../prover/src/tables/trace_builder/windowed.rs#L2575)
+                        - ???
               - [W] [`WindowedTraceBuilder::finish_range_with_bitwise`](../../prover/src/block_whir.rs#L10062) 
               - [`FinishPlan::emit_all_with_bitwise`](../../prover/src/tables/trace_builder/windowed.rs#L1464)  <- builds `Traces`, a collection of `TraceTable`s for the various chips (cpu, mul, dvrm, etc.)
                 - [W] [`chunk_and_generate_segmented`](../../prover/src/tables/trace_builder/finish.rs#L1711)
