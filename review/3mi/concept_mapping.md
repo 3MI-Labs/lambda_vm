@@ -47,8 +47,17 @@ Stack trace from CLI to (what I believe to be) the proving core function.
                     - [`::walk_window`](../../prover/src/tables/trace_builder/windowed/parallel.rs#L427)
                       - [`collect_cpu_ops_checked_into`](../../prover/src/tables/trace_builder/windowed.rs#L2562)
                         - transforms `Vec<Log>` into `Vec<CpuOperation>`
-                      - [`collect_window_ops_into`](../../prover/src/tables/trace_builder/windowed.rs#L2575)
-                        - ???
+                      - [W] [`collect_window_ops_into`](../../prover/src/tables/trace_builder/windowed.rs#L2575)
+                      - [`walk_cpu_ops`](../../prover/src/tables/trace_builder.rs#L2385)
+                        - [`collect_<ecall>_ops`]
+                          - ???
+                - [`absorb`](../../prover/src/tables/trace_builder/windowed/parallel.rs#L1050) <- this is a callback defined here:
+                - = [`absorb`](../../prover/src/block_whir.rs#L9701)
+                  - [`route_ops_into`](../../prover/src/tables/trace_builder/windowed.rs#L3179)
+                    - [`route_cpu_ops_into`](../../prover/src/tables/trace_builder.rs#L7586)
+                      - [`route_*`]
+                        - [`*Operation::new`]
+                          - create CPU operation object
               - [W] [`WindowedTraceBuilder::finish_range_with_bitwise`](../../prover/src/block_whir.rs#L10062) 
               - [`FinishPlan::emit_all_with_bitwise`](../../prover/src/tables/trace_builder/windowed.rs#L1464)  <- builds `Traces`, a collection of `TraceTable`s for the various chips (cpu, mul, dvrm, etc.)
                 - [W] [`chunk_and_generate_segmented`](../../prover/src/tables/trace_builder/finish.rs#L1711)
