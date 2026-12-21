@@ -25,7 +25,7 @@ Stack trace from CLI to (what I believe to be) the proving core function.
     - [W] [`cluster_runner::prove`](../../bin/cli/src/main.rs#L537)
     - [`::prove_runs`](../../prover/src/cluster_runner.rs#L330)
       - [W] [`cluster_levels::prove_cluster_block_compression_unchecked`](../../prover/src/cluster_runner.rs#L509) (sets `ClusterGuest::OneShot(elf)`)
-      - [`::prove_cluster_attempt`](../../prover/src/cluster_levels.rs#L2593)
+      - [`::prove_cluster_attempt`](../../prover/src/lfm/cluster_levels.rs#L2593)
         - [`cluster_tcp::prove_range_levels`](../../prover/src/lfm/cluster_levels.rs#L2617)
           - [legacy] load Elf from disk since `OneShot`
           - [W] [`::prove_ranges_as`](../../prover/src/block_whir/cluster/tcp.rs#L3826)
@@ -34,8 +34,8 @@ Stack trace from CLI to (what I believe to be) the proving core function.
             - [`prove_streamed_on_host`](../../prover/src/block_whir/cluster/range.rs#L1318)
               - [`engine::resume_owned`](../../prover/src/block_whir.rs#L9404)
                 - [`::resume_owned`](../../executor/src/vm/engine.rs#L135)
-                  - [`::resume_with_limit`](../../executor/src/vm/engine.rs#L206)
-                    - [`::step`](../../executor/src/vm/engine.rs#L171)
+                  - [`::resume_with_limit`](../../executor/src/vm/execution.rs#L206)
+                    - [`::step`](../../executor/src/vm/execution.rs#L171)
                       - execute a single instruction, producing a `Log`
               - [W] [`parallel::walk_windows_with`](../../prover/src/block_whir.rs#L9677)
               - [`walk_numbered`](../../prover/src/tables/trace_builder/windowed/parallel.rs#L810)
@@ -56,7 +56,7 @@ Stack trace from CLI to (what I believe to be) the proving core function.
                 - [`generate`](../../prover/src/tables/trace_builder.rs#L7294)
                   - = [W] [`packed_by`](../../prover/src/tables/trace_builder/finish.rs#L1717)
                   - [`generate`](../../prover/src/tables/trace_builder.rs#L6772)
-                    - = [`shift::generate_shift_traces_as`](../../prover/src/tables/trace_builder/finish.rs#L1717)
+                    - = [`shift::generate_shift_trace_as`](../../prover/src/tables/trace_builder/finish.rs#L1717)
             - [`::prove_as`](../../prover/src/block_whir/cluster/tcp.rs#L4403)
               - [`tcp::prepared_stacks`](../../prover/src/block_whir/cluster/tcp.rs#L1412)
                 - first to receive program
@@ -67,7 +67,7 @@ Stack trace from CLI to (what I believe to be) the proving core function.
                     - + keccak, ecdas and bitwise stuff
                 - [`block_whir::prepared_tables`](../../prover/src/block_whir/cluster/tcp.rs#L1279)
                 - [`block_whir::group_stacks`](../../prover/src/block_whir/cluster/tcp.rs#L1278)
-              - [`cluster_levels::cluster_plan_from)`](../../prover/src/block_whir/cluster/tcp.rs#L1741)
+              - [`cluster_levels::cluster_plan_from`](../../prover/src/block_whir/cluster/tcp.rs#L1741)
                 - second to receive program
               - [`tcp::commit_prepared`](../../prover/src/block_whir/cluster/tcp.rs#L1451)
                 - [W] [`::commit_groups`](../../prover/src/block_whir/cluster/tcp.rs#L1292)
@@ -105,7 +105,7 @@ Stack trace from CLI to (what I believe to be) the proving core function.
                       - [`lfm::proof::lfm_fill_executed_holding`](../../prover/src/lfm/wlfm.rs#L4284)
                         - ???
                     - [W] [`lfm::cluster_levels::prove_filled_level`](../../prover/src/lfm/cluster_levels.rs#L449)
-                    - [W] [`::prove_filled_observed`](../../prover/src/lfm/cluster_levels.rs#L466)
+                    - [W] [`::prove_filled_level_observed`](../../prover/src/lfm/cluster_levels.rs#L466)
                     - [W] [`wlfm::prove_wlfm_traces_observed`](../../prover/src/lfm/cluster_levels.rs#L477)
                     - [`::prove_traces_under`](../../prover/src/lfm/wlfm.rs#L3721) (<-- seems to be the "core" proving function)
                       - [`absorb_wlfm_statement_for(&mut transcript...)`](../../prover/src/lfm/wlfm.rs#L4053)
@@ -139,15 +139,15 @@ Stack trace from CLI to (what I believe to be) the proving core function.
                             - [`inproc::bind_workers`] ???
                 - [`cluster_levels::prove_leaf_with_artifacts`](../../prover/src/block_whir/cluster/tcp.rs#L2200) 
         - if cluster proving failed:
-          - return [`cluster_tcp::prove_reference_for_program`](../../prover/src/cluster_levels.rs#L2641)
+          - return [`cluster_tcp::prove_reference_for_program`](../../prover/src/lfm/cluster_levels.rs#L2641)
             - ???
         - if cluster proving succeeded but no LeafMap was returned:
-          - return [W] [`cluster_tcp::prove_one_range`](../../prover/src/cluster_levels.rs#L2646)
-          - [`levels::prove_block_levels_program`](../../prover/src/cluster_levels.rs#L2748)
+          - return [W] [`cluster_tcp::prove_one_range`](../../prover/src/lfm/cluster_levels.rs#L2646)
+          - [`levels::prove_block_levels_program`](../../prover/src/lfm/cluster_levels.rs#L2748)
             - ????
       - if the produced proof does not verify:
         - [W] [`cluster_levels::prove_range_compression_reference_unchecked`](../../prover/src/cluster_runner.rs#L545) 
-        - [`::prove_reference_for_program`](../../prover/src/cluster_levels.rs#L2788)
+        - [`::prove_reference_for_program`](../../prover/src/lfm/cluster_levels.rs#L2788)
   - BASE PROOF ONLY
     - [W] [`cmd_prove_block_base`](../../bin/cli/src/main.rs#L658)
 
@@ -194,5 +194,6 @@ Stack trace from CLI to (what I believe to be) the proving core function.
 
 ## Random notes
 [`lfm::levels`](../../prover/src/lfm/levels.rs#L1):
-- 1: base
+- base: the WHIR proof of the guest execution (not itself a level)
+- 1: verifies the base proof in-guest
 - k+1: "verifies level `k`'s proof in-guest", i.e., recursion.
