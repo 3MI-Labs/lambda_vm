@@ -73,9 +73,12 @@ Stack trace from CLI to (what I believe to be) the proving core function.
                   - [`block_airs`](../../prover/src/block_whir/verifier.rs#L202)
                     - [`VmAirs::new_at`](../../prover/src/lib.rs#L581)
                       - builds AIRs for the "baseVM": `lt`, `shift`, `decode`, `mul`, `dvrm`, etc.
-                    - + keccak, ecdas and bitwise stuff
+                    - keccak, ecdas and bitwise stuff
                 - [`block_whir::prepared_tables`](../../prover/src/block_whir/cluster/tcp.rs#L1279)
+                  - [`prepared_table_list`](../../prover/src/block_whir.rs#L3842)
+                    - produced `PreparedColumns"
                 - [`block_whir::group_stacks`](../../prover/src/block_whir/cluster/tcp.rs#L1278)
+                  - combines `PreparedColumns` and `group` indices into `GroupStack`s
               - [`cluster_levels::cluster_plan_from`](../../prover/src/block_whir/cluster/tcp.rs#L1741)
                 - second to receive program
               - [`tcp::commit_prepared`](../../prover/src/block_whir/cluster/tcp.rs#L1451)
@@ -89,6 +92,14 @@ Stack trace from CLI to (what I believe to be) the proving core function.
                   - [`StackedCommitment::commit_inner`](../../crypto/multilinear/src/stacked_eval.rs#L354)
                     - See [Common commitment trace](#common-commitment-trace)
               - [`::open_levels`](../../prover/src/block_whir/cluster/tcp.rs#L1754)
+                - [`build_join_from_artifacts`](../../prover/src/block_whir/cluster/tcp.rs#L2166)
+                  - Q: what is a "join" (seems to be a noun)? 
+                  - [`leaves_in_order`] 
+                  - [`cluster_levels::build_early_join`](../../prover/src/block_whir/cluster/tcp.rs#L2095)
+                    - [`join_builder`]
+                      - [`bind_and_publish`]
+                    - [`builder.finish()`] <- creates an `LfmProgram`
+                    - [`compiler::compile`]
                 - [`cluster_levels::prove_closed_leaf`](../../prover/src/block_whir/cluster/tcp.rs#L2185)
                   - [`LeafPreBuild::prove`](../../prover/src/lfm/cluster_levels.rs#L909): produces a `WlfmChild` (?)
                     - [`levels::with_range_leaf_memory`](../../prover/src/lfm/cluster_levels.rs#L545)
