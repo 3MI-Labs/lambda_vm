@@ -50,7 +50,7 @@ Stack trace from CLI to (what I believe to be) the proving core function.
                       - [W] [`collect_window_ops_into`](../../prover/src/tables/trace_builder/windowed.rs#L2575)
                       - [`walk_cpu_ops`](../../prover/src/tables/trace_builder.rs#L2385)
                         - [`collect_<ecall>_ops`]
-                          - ???
+                          - ...
                 - [`absorb`](../../prover/src/tables/trace_builder/windowed/parallel.rs#L1050) <- this is a callback defined here:
                 - = [`absorb`](../../prover/src/block_whir.rs#L9701)
                   - [`route_ops_into`](../../prover/src/tables/trace_builder/windowed.rs#L3179)
@@ -105,7 +105,7 @@ Stack trace from CLI to (what I believe to be) the proving core function.
                     - [`levels::with_range_leaf_memory`](../../prover/src/lfm/cluster_levels.rs#L545)
                       - [`prove()`](../../prover/src/lfm/levels.rs#L1848) <- callback. Corresponds to below
                         - [`lfm::levels::commit_level_staged`](../../prover/src/lfm/cluster_levels.rs#L546)
-                          - ???
+                          - ...
                         - [`prove(&level)`](../../prover/src/lfm/cluster_levels.rs#L552) <- callback. Corresponds to below
                           - [`prove(level)`](../../prover/src/lfm/cluster_levels.rs#L910) <- callback. Corresponds to below
                             - [`LeafArena::prove`](../../prover/src/block_whir/cluster/tcp.rs#L2186)
@@ -123,7 +123,7 @@ Stack trace from CLI to (what I believe to be) the proving core function.
                         - else:
                           - [`run_levels`](../../prover/src/lfm/executor.rs#L986)
                       - [`lfm::proof::lfm_fill_executed_holding`](../../prover/src/lfm/wlfm.rs#L4284)
-                        - ???
+                        - ...
                     - [W] [`lfm::cluster_levels::prove_filled_level`](../../prover/src/lfm/cluster_levels.rs#L449)
                     - [W] [`::prove_filled_level_observed`](../../prover/src/lfm/cluster_levels.rs#L466)
                     - [W] [`wlfm::prove_wlfm_traces_observed`](../../prover/src/lfm/cluster_levels.rs#L477)
@@ -160,11 +160,11 @@ Stack trace from CLI to (what I believe to be) the proving core function.
                 - [`cluster_levels::prove_leaf_with_artifacts`](../../prover/src/block_whir/cluster/tcp.rs#L2200) 
         - if cluster proving failed:
           - return [`cluster_tcp::prove_reference_for_program`](../../prover/src/lfm/cluster_levels.rs#L2641)
-            - ???
+            - ...
         - if cluster proving succeeded but no LeafMap was returned:
           - return [W] [`cluster_tcp::prove_one_range`](../../prover/src/lfm/cluster_levels.rs#L2646)
           - [`levels::prove_block_levels_program`](../../prover/src/lfm/cluster_levels.rs#L2748)
-            - ????
+            - ...
       - if the produced proof does not verify:
         - [W] [`cluster_levels::prove_range_compression_reference_unchecked`](../../prover/src/cluster_runner.rs#L545) 
         - [`::prove_reference_for_program`](../../prover/src/lfm/cluster_levels.rs#L2788)
@@ -217,3 +217,409 @@ Stack trace from CLI to (what I believe to be) the proving core function.
 - base: the WHIR proof of the guest execution (not itself a level)
 - 1: verifies the base proof in-guest
 - k+1: "verifies level `k`'s proof in-guest", i.e., recursion.
+
+# Notes on "prove_block_levels"
+- [`cli::main`](../../bin/cli/src/main.rs#L456)
+  - [W] [`cmd_prove_block_levels`](../../bin/cli/src/main.rs#L585)
+  - [W] [`prove_block_to`](../../bin/cli/src/main.rs#L702)
+  - [W] [`prove_blake3_block_compression`](../../bin/cli/src/main.rs#L1110)
+  - [W] [`prove_block_levels_format(format = BlockFormat::DEFAULT)`](../../prover/src/lfm/levels.rs#L4443)
+  - [`prove_block_levels_program(elf = BlockProgram::from(elf))`](../../prover/src/lfm/levels.rs#L4623) <- (supposedly) the "driver"
+    - [W] [`prove_block_whir_local_observed_early`](../../prover/src/lfm/levels.rs#L5211)
+    - [`prove_block_whir_inner`](../../prover/src/block_whir.rs#L4599)
+      - [`prove_block_whir_body`](../../prover/src/block_whir.rs#L4827)
+        - [`program.parse()`](../../prover/src/block_whir.rs#L4958)
+          - [`Elf::load`](../../prover/src/block_whir/verifier.rs#L32)
+            - parse `elf` bytes into `Elf` object.
+        - [`prove_streamed`](../../prover/src/block_whir.rs#L4965)
+          - [`prove_local`](../../prover/src/block_whir.rs#L8497)
+            - [W] [`airs`](../../prover/src/block_whir/cluster/range.rs#L1884)
+            - [`HostAirs::new`](../../prover/src/block_whir/cluster/range.rs#L1349)
+              - [`StreamAirs::new`](../../prover/src/block_whir/cluster.rs#L33)
+                - [`create_*_air`]
+                  - ...
+            - [W] [`build`](../../prover/src/block_whir/cluster/range.rs#L1889): sets `pass: Pass::Range(job)`
+            - [`prove_streamed_on_host`](../../prover/src/block_whir/cluster/range.rs#L1318)
+              - ============ PHASE A ============
+                - [`replicated = !matches(pass, cluster::Pass::local) = true`](../../prover/src/block_whir.rs#L8577) 
+                - [`kept: Arc<Decoded> = decode::decode_for_verifier`](../../prover/src/block_whir.rs#L8594)
+                  - builds (among others) a HashMap<PC -> Instruction>
+                - [`early_plan = PackPlan::new`](../../prover/src/block_whir.rs#L9177) receives `format`
+                  - ??? used in an attempt to get an `EarlyOutcome` ???
+                - ["thread(Early Build)"](../../prover/src/block_whir.rs#L9185)
+                  - [(`ltx`, `lrx`)](../../prover/src/block_whir.rs#L9212)
+                    - = channel to exchange `ExecWindow`s 
+                  - ["thread(Executor)"](../../prover/src/block_whir.rs#L9213)
+                    - [`start_engine`](../../prover/src/block_whir.rs#L9252)
+                      - start a new execution engine
+                    - ["loop(work)"](../../prover/src/block_whir.rs#L9303)
+                      - [[`engine:::resume_*(window)`]]: there seem to be four ways to resume execution.
+                        - [`engine::advance_stamps`](../../prover/src/block_whir.rs#L9350)
+                          - ...
+                        - [`engine::resume_word_lean`](../../prover/src/block_whir.rs#L9395)
+                          - ...
+                        - [`engine::resume_word_history`](../../prover/src/block_whir.rs#L9501)
+                          - ...
+                        - [`engine::resume_owned`](../../prover/src/block_whir.rs#L9404)
+                          - [`::resume_owned`](../../executor/src/vm/engine.rs#L135)
+                            - [`::resume_with_limit`](../../executor/src/vm/execution.rs#L206)
+                              - [`::step`](../../executor/src/vm/execution.rs#L171)
+                                - execute a single instruction, producing a `Log`
+                      - [`parallel::ExecWindow`]
+                        - group execution logs + history
+                      - [`ltx.send(ExecWindow)`](../../prover/src/block_whir.rs#L9517)
+                        - send ExecWindow on `ltx`
+                  - [(`btx`, `brx`)](../../prover/src/block_whir.rs#L9544)
+                    - = channel to exchange `Built`s
+                  - ["thread(Builder)"](../../prover/src/block_whir.rs#L9547)
+                    - [W] [`parallel::walk_windows_with(windows = lrx, absorb = || {... btx ...})`](../../prover/src/block_whir.rs#L9677) 
+                      - note: the callback `absorb` pushes `Built`s into `btx`
+                    - [`walk_numbered(windows = lrx)`](../../prover/src/tables/trace_builder/windowed/parallel.rs#L810)
+                      - [`WindowWalker::walk_and_check`](../../prover/src/tables/trace_builder/windowed/parallel.rs#L974)
+                        - [`::walk`](../../prover/src/tables/trace_builder/windowed/parallel.rs#L598)
+                          - [`::walk_record`](../../prover/src/tables/trace_builder/windowed/parallel.rs#L427)
+                            - [`::walk_window`](../../prover/src/tables/trace_builder/windowed/parallel.rs#L345)
+                              - see below
+                          - [`::walk_window`](../../prover/src/tables/trace_builder/windowed/parallel.rs#L427)
+                            - [`collect_cpu_ops_checked_into`](../../prover/src/tables/trace_builder/windowed.rs#L2562)
+                              - transforms `Vec<Log>` into `Vec<CpuOperation>`
+                            - [W] [`collect_window_ops_into`](../../prover/src/tables/trace_builder/windowed.rs#L2575)
+                            - [`walk_cpu_ops`](../../prover/src/tables/trace_builder.rs#L2385)
+                              - [`collect_<ecall>_ops`]
+                                - ...
+                      - [`absorb`](../../prover/src/tables/trace_builder/windowed/parallel.rs#L1050) <- this is a callback defined here:
+                      - = [`absorb`](../../prover/src/block_whir.rs#L9701)
+                        - [`route_ops_into`](../../prover/src/tables/trace_builder/windowed.rs#L3179)
+                          - [`route_cpu_ops_into`](../../prover/src/tables/trace_builder.rs#L7586)
+                            - [`route_*`]
+                              - [`*Operation::new`]
+                                - create CPU operation object
+                    - [W] [`WindowedTraceBuilder::finish_range_with_bitwise`](../../prover/src/block_whir.rs#L10062)
+                    - [`FinishPlan::emit_all_with_bitwise`](../../prover/src/tables/trace_builder/windowed.rs#L1464)  <- builds `Traces`, a collection of `TraceTable`s for the various chips (cpu, mul, dvrm, etc.)
+                      - [W] [`chunk_and_generate_segmented`](../../prover/src/tables/trace_builder/finish.rs#L1711)
+                      - [W] [`chunk_and_generate_ranges`](../../prover/src/tables/trace_builder.rs#L7250)
+                      - [`generate`](../../prover/src/tables/trace_builder.rs#L7294)
+                        - = [W] [`packed_by`](../../prover/src/tables/trace_builder/finish.rs#L1717)
+                        - [`generate`](../../prover/src/tables/trace_builder.rs#L6772)
+                          - = [`shift::generate_shift_trace_as`](../../prover/src/tables/trace_builder/finish.rs#L1717)
+                  - [(`gtx`, `grx`)](../../prover/src/block_whir.rs#L9212)
+                    - = channel used to exchange `CommitAssignment`s
+                  - ["thread(Layout)"](../../prover/src/block_whir.rs#L10111)
+                    - [`packer = Packer{ out: gtx, ... }`](../../prover/src/block_whir.rs#L10162)
+                    - [[layout rest_of]](../../prover/src/block_whir.rs#L10162)
+                      - [`block_whir::lay_out_rest`](../../prover/src/block_whir.rs#L10164) (takes `kept`)
+                        - ...
+                      - [`block_whir::lay_out_rest_streamed`](../../prover/src/block_whir.rs#L10182) (takes `kept`)
+                        - ...
+                    - [[streamed/rest]](../../prover/src/block_whir.rs#L10212)
+                      - [`stream_inline(brx, packer{out: gtx, ...}, ...)`](../../prover/src/block_whir.rs#L10213)
+                        - ...
+                      - [`stream_pipelined(brx, packer{out: gtx, ...}, ...)`]
+                        - ...
+                  - [[streamed-committing]]
+                    - [[`commit: || {...}`]](../../prover/src/block_whir.rs#L10463)
+                      - [`take_witness()`](../../prover/src/block_whir.rs#L10464) pulls from `grx`
+                        - ...
+                      - [`commit_many()`](../../prover/src/block_whir.rs#L10498)
+                        - ...
+                  - [["unstreamed"-committing]]
+                    - [`take_witness()`](../../prover/src/block_whir.rs#L10526) pulls from `grx`
+                      - ...
+                    - [[`commit: || {...}`]](../../prover/src/block_whir.rs#L10540)
+                      - [`range::commit()`](../../prover/src/block_whir.rs#L10553)
+                        - ...
+                - [`StreamPhaseA::Range`](../../prover/src/block_whir.rs#L10783)
+                  - [`return Run::Range`](../../prover/src/block_whir.rs#L10824)
+                    - combine `Built` and `Laid` into `Run::Range` and return [!]
+              - ============ PHASE B ============
+                - [`order = ...`](../../prover/src/block_whir.rs#L11229) 
+                  - determine the order in which to prove the blocks
+                - ["// Phase B starts"](../../prover/src/block_whir.rs#L11286)
+                - [`cluster_preprocessed`](../../prover/src/block_whir.rs#L11335)
+                  - ... doesn't actually seem to do much...
+                - [W] [`multilinear_block::block_prove_in_order`](../../prover/src/block_whir.rs#L11343)
+                - [`block_prove_with_front(replica_challenges=None, replica_card=None, tail=None, ...)`](../../crypto/stark/src/multilinear_block.rs#L5680) (~1500 LoC)
+                  - BlockCommitted already has OOD claims... 
+                  - ["thread(Opener)"](../../crypto/stark/src/multilinear_block.rs#L6421)
+                    - [`open_group`](../../crypto/stark/src/multilinear_block.rs#L6491)
+                      - ...
+                  - [`run_argue`](../../crypto/stark/src/multilinear_block.rs#L6516)
+                    - [[argue per type]]
+                      - [`Argue::PerTable`](../../crypto/stark/src/multilinear_block.rs#L6523)
+                        - [`prove`](../../crypto/stark/src/multilinear_block.rs#L6526)
+                          - [`interactions = multilinear_logup::interactions`](../../crypto/stark/src/multilinear_table.rs#L1351)
+                            - [`numerator = probe`](../../crypto/stark/src/multilinear_logup.rs#L113)
+                              - ... (PITB)
+                            - [`denominator = probe`](../../crypto/stark/src/multilinear_logup.rs#L117)
+                              - see above
+                            - [`fingerprint_at`](../../crypto/stark/src/multilinear_logup.rs#L118)
+                              - ... 
+                          - [[try build resident tree]]
+                            - [`logup::resident_tree_from_columns(interactions)`](../../crypto/stark/src/multilinear_table.rs#L1380)
+                              - ...
+                            - [`FractionTree::build`](../../crypto/stark/src/multilinear_table.rs#L1402)
+                              - [`logup::input_layer`](../../crypto/stark/src/multilinear_table.rs#L1402)
+                                - ...
+                              - [[gpu]]
+                                - [`tree = gpu::build_tree`]
+                                  - ...
+                                - [`from_device(tree)`]
+                                  - ...
+                              - [[cpu]]
+                                - [`fold`](../../crypto/multilinear/src/gkr.rs#L106) GKR [!]
+                                  - ...
+                          - [`gkr::prove(tree, transcript)`](../../crypto/stark/src/multilinear_table.rs#L1413)
+                            - [[device && gruen]]
+                              - [`device.prove_layer_gruen`](../../crypto/multilinear/src/gkr.rs#L529)
+                                - [[if rebuild]]
+                                  - [`rebuilt.gruen`](../../crypto/multilinear/src/gpu.rs#L4601)
+                                    - ...
+                                - [[else]]
+                                  - [`tree.layer_gruen`](../../crypto/multilinear/src/gpu.rs#L4608)
+                                    - ...
+                                - [`gruen::inverse_lefts`](../../crypto/multilinear/src/gpu.rs#L4642)
+                                  - ...
+                                - ??? something with a `Chain` I don't comprehend.
+                              - [`LayerRelation::from_factors`](../../crypto/multilinear/src/gkr.rs#L549)
+                                - ...
+                            - [[device && ¬ gruen]]
+                              - [`device.prove_layer`](../../crypto/multilinear/src/gkr.rs#L555)
+                                - [[let session = if rebuilds]]
+                                  - [W] [`InputLayer::sumcheck`](../../crypto/multilinear/src/gpu.rs#L4466)
+                                  - [`sumcheck_over_layer`](../../crypto/math-cuda/src/gkr.rs#L102)
+                                    - [W] [`SumcheckSession::from_device`](../../crypto/math-cuda/src/gkr.rs#L640)
+                                    - [`::from_device_spread`](../../crypto/math-cuda/src/sumcheck.rs#L212)
+                                      - ...
+                                - [[else]]
+                                  - [W] [`tree.layer_sumcheck`](../../crypto/multilinear/src/gpu.rs#L4479)
+                                  - [`sumcheck_over_layer`](../../crypto/math-cuda/src/gkr.rs#L389)
+                                    - see above
+                                - [W] [`gpu::run_rounds(session: SumcheckSession)`](../../crypto/multilinear/src/gpu.rs#L4514)
+                                - [`run_rounds_timed(session, zerocheck: None)`](../../crypto/multilinear/src/gpu.rs#L2703)
+                                  - [`session.round`](../../crypto/multilinear/src/gpu.rs#L2849)
+                                    - ...
+                                  - [`session.fold`](../../crypto/multilinear/src/gpu.rs#L2860)
+                                    - ...
+                              - [`LayerRelation::from_factors`](../../crypto/multilinear/src/gkr.rs#L574)
+                                - ...
+                            - [[¬ device]]
+                              - [`LayerRelation::new`](../../crypto/multilinear/src/gkr.rs#L579)
+                                - ...
+                                - short, very math-heavy function. Probably the same as device && not(gruen)?
+                                - not clear what that is either. Sumcheck folding, maybe???
+                          - [`logup::claim_statements(interactions, gkr_out, ...)`](../../crypto/stark/src/multilinear_table.rs#L1424)
+                            - [`claim_programs`](../../crypto/multilinear/src/logup.rs#L622)
+                              - heavy math lifting
+                          - [`constraint_argument::prove_core_with`](../../crypto/stark/src/multilinear_table.rs#L1483)
+                            - [`sumcheck = batch::prove_resident_lazy`](../../crypto/multilinear/src/constraint_argument.rs#L1002)
+                              - ...
+                            - [`claim_reduce::evaluate_source`](../../crypto/multilinear/src/constraint_argument.rs#L1039)
+                              - ...
+                            - [`claim_reduce::prove`](../../crypto/multilinear/src/constraint_argument.rs#L1044)
+                              - [[on gpu]]
+                                - [`gpu::prove_reduce_resident`](../../crypto/multilinear/src/claim_reduce.rs#L302)
+                                  - [`session = sumcheck::reduce_session`](../../crypto/multilinear/src/gpu.rs#L3204)
+                                    - ??? create a Sumcheck session that can be "run" using `run_rounds` ???
+                                  - [[if xcheck]] xcheck seems to be a diagnostic flag; the below code is used to verify the sumcheck code above.
+                                    - [`eq::shift_evals`](../../crypto/multilinear/src/gpu.rs#L3227)
+                                      - ...
+                                    - [`claim_reduce::batched_column`](../../crypto/multilinear/src/gpu.rs#L3228)
+                                      - ...
+                                    - [`session.factor`](../../crypto/multilinear/src/gpu.rs#L3242)
+                                      - ...
+                                  - [`gpu::run_rounds(session)`](../../crypto/multilinear/src/gpu.rs#L3242)
+                                    - see above
+                                  - [output is converted to `MLE`s](../../crypto/multilinear/src/gpu.rs#L3268)
+                                - [`sumcheck::prove_rounds`](../../crypto/multilinear/src/claim_reduce.rs#L330)
+                                  - [[on gpu]]
+                                    - [`gpu::prove_sumcheck`](../../crypto/multilinear/src/sumcheck.rs#L259)
+                                      - [`session = SumcheckSession::new`](../../crypto/multilinear/src/gpu.rs#L2621)
+                                      - [`round_evaluations_for_program`](../../crypto/multilinear/src/gpu.rs#L2651)
+                                        - [`round_evaluations`](../../crypto/multilinear/src/sumcheck.rs#L202)
+                                          - heavy maths
+                                      - [`gpu::run_rounds(session)`](../../crypto/multilinear/src/gpu.rs#L2660) 
+                                        - see above
+                                  - [[for rounds not covered by gpu:]]
+                                    - [`round_evaluations`](../../crypto/multilinear/src/sumcheck.rs#L290)
+                                      - see above
+                              - [[on cpu]]
+                                - [W] [`polys += shift_mle`](../../crypto/multilinear/src/claim_reduce.rs#L338)
+                                - [`shift_evals`](../../crypto/multilinear/src/eq.rs#L276)
+                                  - heavy maths
+                                - [`polys += batched_column`](../../crypto/multilinear/src/claim_reduce.rs#L339)
+                                  - heavy maths
+                                - [W] [`sumcheck::prove(polys, transcript)`](../../crypto/multilinear/src/claim_reduce.rs#L349)
+                                - [`prove_rounds`](../../crypto/multilinear/src/sumcheck.rs#L221)
+                                  - see above
+                      - [`Argue::Batched`](../../crypto/stark/src/multilinear_block.rs#L6536)
+                        - [[if not local]]
+                          - [W] [`prove_argue`](../../crypto/stark/src/multilinear_block.rs#L6551) (transforms `CommittedTable`s into `TableStatement`s)
+                          - [`prove_argue_classed`](../../crypto/stark/src/multilinear_table/batched.rs#L1333)
+                            - see below
+                        - [[if local]]
+                          - [`prove_argue_classed`](../../crypto/stark/src/multilinear_block.rs#L6647)
+                            - ???
+                            - [`prove_ladders`](../../crypto/stark/src/multilinear_table/batched.rs#L1453)
+                              - ...
+                            - [[thread(???)]]
+                              - [`front_loaded::prove_with`](../../crypto/stark/src/multilinear_table/batched.rs#L1691)
+                                - ...
+                            - [`claim_reduce::prove`](../../crypto/stark/src/multilinear_table/batched.rs#L1746)
+                              - ...
+                            - 
+                - [`return Run::Proof`](../../prover/src/block_whir.rs#L11625)
+            - [`assemble`](../../prover/src/block_whir/cluster/range.rs#L1953)
+              - [W] [`block_statement_calls`](../../prover/src/block_whir/cluster/range.rs#L1703)
+              - [W] [`block_statement_calls_with_digest`](../../prover/src/block_whir/block_statement.rs#L15)
+              - [W] [`absorb_block_with_digest`](../../prover/src/block_whir/block_statement.rs#L26)
+              - [`absorb_tagged`](../../prover/src/block_whir.rs#L3258)
+                - [`absorb_statement_padding`](../../prover/src/multilinear_prove.rs#L215)
+            - [`block_frame_laps`](../../prover/src/block_whir/cluster/range.rs#L1992)
+              - [`program.parse()`](../../prover/src/block_whir/verifier.rs#L116)
+                - the program is parsed (except that in this trace it is already parsed, so this does nothing)
+              - [`Traces::page_configs_from_elf_and_runtime`](../../prover/src/block_whir/verifier.rs#L159)
+                - [`page_configs_from_elf`](../../prover/src/tables/trace_builder.rs#L8308)
+                  - [`build_initial_image_by_runs`](../../prover/src/tables/trace_builder.rs#L8251)
+                    - ... returns a `PagedMem`
+                  - converts `PagedMem` to `PageConfig`
+                - ...
+              - [`BlockAirInputs::new`](../../prover/src/block_whir/verifier.rs#L199)
+                - ...
+              - [`block_airs`](../../prover/src/block_whir/verifier.rs#L202)
+                - [`VmAirs::new_at`](../../prover/src/lib.rs#L581)
+                  - [`create_*_air`]
+                    - create air for specific table. Knows #AIRs/table through `table_counts`.
+                - create alternative [!] airs for keccak and ecdas, and one for bitwise if `kept`
+            - [`transcript::append_bytes`](../../prover/src/block_whir/cluster/range.rs#L2052)
+              - ???
+            - [W] [`block_prove_in_order`](../../prover/src/block_whir/cluster/range.rs#L2065)
+            - [`block_prove_with_front`](../../crypto/stark/src/multilinear_block.rs#L5680)
+              - [`absorb_roots_answers_and_challenge`](../../crypto/stark/src/multilinear_block.rs#L5897)
+                - [`absorb_roots_and_answers`](../../crypto/stark/src/multilinear_block.rs#L1247)
+                  - [`absorb_roots`](../../crypto/stark/src/multilinear_block.rs#L1274)
+                    - absorb roots
+                  - absorb "answers" 
+                - sample three field elements (z, alpha, beta ?)
+              - [`bind_workers`](../../crypto/stark/src/multilinear_block.rs#L5973)
+                - ???
+            - [`verify_cluster_base`](../../prover/src/block_whir/cluster/range.rs#L2116)
+              - ... (see below)
+          - [`prove_streamed_on_host`](../../prover/src/block_whir.rs#L8529)
+            - ...
+      - [`verify_cluster_base`](../../prover/src/block_whir.rs#L4879)
+        - ...
+    - [[`thread(level1)`]](../../prover/src/lfm/levels.rs#L4869)
+      - [`make`](../../prover/src/lfm/levels.rs#L4871) <- "makes" a recursion program
+        - [W] [`plan = level_plan_with(elf_ref,...)`](../../prover/src/lfm/levels.rs#L4874) <- (supposedly) creates a recursion plan
+        - [W] [`WhirBlockPlan::derive_blake3_with_share_from`](../../prover/src/lfm/levels.rs#L413)
+        - [`::derive_under`](../../prover/src/lfm/levels.rs#L556)
+          - [for stack in stacks]
+            - ...
+            - [`commit_prepared(stack)`](../../prover/src/lfm/levels.rs#L694)
+              - ...
+            - [`trees = stacked_eval::round0_trees`](../../prover/src/lfm/levels.rs#L710)
+              - ...
+        - [`program = closed_block_program_marked_timed(plan, ...)`](../../prover/src/lfm/levels.rs#L4887)
+          - [`emit_leaf_over(&mut b: LfmBuilder, ...)`](../../prover/src/lfm/whir_block.rs#L1565) <- seems to emulate verification steps and lets `builder` record them
+            - [`emit_leaf_front(b)`](../../prover/src/lfm/whir_block.rs#L3295)
+              - [`emit_front(b)`](../../prover/src/lfm/whir_block.rs#L3323) <- roots, poly-comm answers, statement
+                - [`transcript = WhirTranscript::for_builder(b)`](../../prover/src/lfm/whir_block.rs#L2723)
+                - [`derived = proof_arena::commitment_words_for(root)`](../../prover/src/lfm/whir_block.rs#L2734)
+                  - ...
+                - [`emit_absorb_roots(b, &mut transcript,...)`](../../prover/src/lfm/whir_block.rs#L2737)
+                  - ...
+                - ["sample challenges from transcript"](../../prover/src/lfm/whir_block.rs#L2758)
+            - [`emit_leaf_group(b)`](../../prover/src/lfm/whir_block.rs#L3303)
+              - [`emit_challenge_powers(b)`](../../prover/src/lfm/whir_block.rs#L3425)
+                - ...
+              - [`emit_local_argue(b)`](../../prover/src/lfm/whir_block.rs#L3437)
+                - ...
+              - [`absorb_root(b)`](../../prover/src/lfm/whir_block.rs#L3460)
+                - ...
+              - [[if local]]
+                - [`hint_batched_classed`](../../prover/src/lfm/whir_block.rs#L3465)
+                  - ...
+                - [`emit_challenge_powers`](../../prover/src/lfm/whir_block.rs#L3474)
+                  - ...
+                - [`emit_batched_walk_classed`](../../prover/src/lfm/whir_block.rs#L3486)
+                  - ...
+              - [[else]]
+                - [`hint_batched_shaped`](../../prover/src/lfm/whir_block.rs#L3509)
+                  - ...
+                - [`emit_batched_walk`](../../prover/src/lfm/whir_block.rs#L3517)
+                  - ...
+              - [`absorb_root(b)`](../../prover/src/lfm/whir_block.rs#L3536)
+                - ...
+              - [[if local]]
+                - nothing
+              - [[else]]
+                - [`emit_commit_ood_point`](../../prover/src/lfm/whir_block.rs#L3545)
+                  - ...
+              - [`emit_group_walk_chains(b)`](../../prover/src/lfm/whir_block.rs#L3606)
+                - ...
+              - [[for plan in plans]]
+                - [`emit_stacked_verify_chains(b, plan, ...)`](../../prover/src/lfm/whir_block.rs#L3672)
+                  - ...
+            - [`emit_leaf_tail(b)`](../../prover/src/lfm/whir_block.rs#L3309) <- suddenly very low-level
+              - "/// A leaf's tail after its groups: the sum of its shares `p · (1/q)`, less the
+                /// COMMIT-bus target on the carrier, asserted zero when `closed`, then the
+                /// publishes in `BlockLayout::child`'s order; the arena's length `at`."
+              - [summing shares]
+                - [`emit_share(b, p: Ext, q: Ext)`](../../prover/src/lfm/whir_block.rs#L3703)
+                  - compute p/q
+                - [`b.eadd`](../../prover/src/lfm/whir_block.rs#L3706)
+                  - extension field addition
+              - [assert zero]
+                - [`b.emit_expected`](../../prover/src/lfm/whir_block.rs#L3714)
+                - [`b.esub`](../../prover/src/lfm/whir_block.rs#L3715)
+                  - extension field subtraction
+                - [[if closed]]
+                  - [`b.assert_eq_ext`](../../prover/src/lfm/whir_block.rs#L3721)
+              - [publish values] by means of `b.public`: "Expose a cell on the public-output bus (auto-incrementing index)."
+                - [id words](../../prover/src/lfm/whir_block.rs#L3726)
+                - [state](../../prover/src/lfm/whir_block.rs#L3730)
+                - [out](../../prover/src/lfm/whir_block.rs#L3733)
+                - [[if not closed]]
+                  - [share sum](../../prover/src/lfm/whir_block.rs#L3738)
+          - [`source: LfmProgramSource = b.finish()`](../../prover/src/lfm/whir_block.rs#L1574)
+          - [[if parallel]]
+            - [`program = compile_parallel(source)`] <- supposedly compiles the LFM program
+              - ...
+          - [[else]]
+            - [`program = compile(source)`] <- supposedly compiles the LFM program
+              - ...
+      - [`ex = StreamedExecution::new_pieced_in_order(bucketed = true, in_order = ???, ...)`](../../prover/src/lfm/levels.rs#L5004)
+        - [`::pieced_with(bucketed=true, ...)`](../../prover/src/lfm/executor.rs#L1312)
+          - ...
+          - [`::start(bucketed=true, ...)`](../../prover/src/lfm/executor.rs#L1412)
+            - [`buckets = bucketed.then(|| WaveBuckets::build*)`](../../prover/src/lfm/executor.rs#L1503) 
+            - ...
+      - [`ex.land_piece`](../../prover/src/lfm/levels.rs#L5059) <- supposedly receives base level one group at a time
+        - "push the received execution-trace piece into the right slot"
+        - [(??) push the verification 'frontier' forward as far as possible, a.k.a., "wave"](../../prover/src/lfm/executor.rs#L1581)
+          - note: proving verification should be done in order of the verification steps.
+            - But this code has a multithreaded system spitting out 'pieces' of the verification execution in (somewhat) arbitrary order
+            - so, each time a 'piece' arrives, the code looks whether the piece it now received was the first one missing.
+            - if so, it attempts to prove all contiguous pieces it now can.  (I think)
+          - [[if buckets, since bucketed=true]]
+            - [[if buckets.in_order()]]
+              - [`wave_in_order`](../../prover/src/lfm/executor.rs#L1626)
+                - ...
+                - [[loop]]
+                  - [`step`](../../prover/src/lfm/executor.rs#L1786)
+                    - "Execute one instruction ..."
+            - [[else]]
+              - [`wave_bucketed`](../../prover/src/lfm/executor.rs#L1629)
+                - ...
+                - [`run_level`](../../prover/src/lfm/executor.rs#L1716)
+                  - ...
+                  - [`step`](../../prover/src/lfm/executor.rs#L2023)
+      - [`proof::lfm_fill_executed_parts(program, execution, ...)`](../../prover/src/lfm/levels.rs#L5157) <- supposedly fills the chip tables from the execution
+        - ...
+      - ...
+    - ...
+    - [`wlfm::prove_wlfm_traces_observed`](../../prover/src/lfm/levels.rs#L5558)
+    - [[thread(???)]]
+      - [`wlfm::prove_wlfm_traces_observed`](../../prover/src/lfm/levels.rs#L5774)
+    - ...
+    
